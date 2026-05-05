@@ -31,7 +31,7 @@ export default function SignInScreen({ navigation }) {
 
       if (response.ok) {
         Alert.alert("Success", `Welcome back, ${data.firstName}!`);
-        navigation.replace('Home', { user: data }); 
+        navigation.replace('Main', { user: data }); 
       } else {
         Alert.alert("Login Failed", data.message || "Invalid credentials");
       }

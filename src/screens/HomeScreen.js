@@ -91,7 +91,7 @@ export default function HomeScreen({ navigation }) {
  
   <TouchableOpacity 
     style={styles.favHeaderBtn} 
-    onPress={() => navigation.navigate('Favorites')} 
+    onPress={() => navigation.navigate('FavoritesTab')} 
   >
     <Heart color={COLORS.primary} size={22} fill="rgba(139, 92, 246, 0.2)" />
   </TouchableOpacity>
