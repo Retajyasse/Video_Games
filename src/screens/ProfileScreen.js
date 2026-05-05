@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { 
   StyleSheet, Text, View, Image, TouchableOpacity, 
-  ScrollView, Switch, SafeAreaView, Alert 
+  ScrollView, Switch, Alert 
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { 
@@ -13,13 +14,13 @@ import { COLORS } from '../constants/theme';
 
 export default function ProfileScreen({ route, navigation }) {
   const userData = route.params?.user;
-
-
+  
   const [isDarkMode, setIsDarkMode] = useState(true);
-  const [image, setImage] = useState(userData?.image || 'https://via.placeholder.com/150');
+  const [image, setImage] = useState(userData?.image || null);
   const [notifications, setNotifications] = useState(true);
 
- 
+  const userInitial = userData?.firstName ? userData.firstName.charAt(0).toUpperCase() : 'G';
+
   const theme = {
     bg: isDarkMode ? ['#0f172a', '#020617'] : ['#f1f5f9', '#ffffff'],
     card: isDarkMode ? '#1e293b' : '#ffffff',
@@ -30,27 +31,33 @@ export default function ProfileScreen({ route, navigation }) {
   };
 
   const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Sorry', 'We need camera roll permissions!');
-      return;
-    }
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-    });
-    if (!result.canceled) {
-      setImage(result.assets[0].uri);
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Gallery access is required.');
+        return;
+      }
+
+      let result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: 'images',
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setImage(result.assets[0].uri);
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Something went wrong while picking the image');
     }
   };
 
-  const SettingItem = ({ icon: Icon, title, value, type, onValueChange, color }) => (
+  const SettingItem = ({ icon: Icon, title, value, type, onValueChange, color, onPress }) => (
     <TouchableOpacity 
       style={[styles.item, { backgroundColor: theme.card, borderColor: theme.border }]} 
       activeOpacity={0.7}
-      onPress={type !== 'switch' ? () => {} : null}
+      onPress={type !== 'switch' ? onPress : null}
     >
       <View style={styles.itemLeft}>
         <View style={styles.iconContainer}>
@@ -73,19 +80,29 @@ export default function ProfileScreen({ route, navigation }) {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.safeArea }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.safeArea }]} edges={['top']}>
       <LinearGradient colors={theme.bg} style={styles.gradient}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom: 40}}>
           
           <View style={styles.header}>
-            <Text style={[styles.mainTitle, { color: theme.text }]}>My Profile</Text>
+            <View style={styles.titleRow}>
+               <Text style={[styles.mainTitle, { color: theme.text }]}>My Profile</Text>
+            </View>
+            
             <View style={styles.imageSection}>
               <View style={styles.imageWrapper}>
-                <Image source={{ uri: image }} style={[styles.profileImg, { borderColor: COLORS.primary }]} />
+                {image ? (
+                  <Image source={{ uri: image }} style={[styles.profileImg, { borderColor: COLORS.primary }]} />
+                ) : (
+                  <View style={[styles.profileImg, styles.avatarPlaceholder, { borderColor: COLORS.primary }]}>
+                    <Text style={styles.avatarText}>{userInitial}</Text>
+                  </View>
+                )}
                 <TouchableOpacity style={styles.cameraBtn} onPress={pickImage}>
                   <Camera color="white" size={16} />
                 </TouchableOpacity>
               </View>
+              
               <Text style={[styles.userName, { color: theme.text }]}>{userData?.firstName} {userData?.lastName}</Text>
               <Text style={[styles.userEmail, { color: theme.subText }]}>{userData?.email}</Text>
             </View>
@@ -128,15 +145,20 @@ export default function ProfileScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   gradient: { flex: 1, paddingHorizontal: 20 },
-  mainTitle: { fontSize: 28, fontWeight: 'bold', marginTop: 20, marginBottom: 25 },
-  header: { alignItems: 'center', marginBottom: 30 },
+  titleRow: { width: '100%', alignItems: 'flex-start' },
+  mainTitle: { fontSize: 28, fontWeight: 'bold', marginTop: 10, marginBottom: 25 },
+  header: { alignItems: 'center', marginBottom: 30, marginTop: 20 },
   imageSection: { alignItems: 'center' },
   imageWrapper: { position: 'relative', marginBottom: 15 },
-  profileImg: { width: 120, height: 120, borderRadius: 60, borderWidth: 4 },
+  profileImg: { 
+    width: 120, height: 120, borderRadius: 60, borderWidth: 4,
+    justifyContent: 'center', alignItems: 'center', backgroundColor: '#1e293b'
+  },
+  avatarPlaceholder: { backgroundColor: '#7c3aed' },
+  avatarText: { color: 'white', fontSize: 50, fontWeight: 'bold' },
   cameraBtn: { 
-    position: 'absolute', bottom: 5, right: 5, 
-    backgroundColor: COLORS.primary, padding: 10, borderRadius: 20,
-    borderWidth: 3, borderColor: '#0f172a' 
+    position: 'absolute', bottom: 0, right: 0, backgroundColor: '#7c3aed', 
+    padding: 10, borderRadius: 20, borderWidth: 3, borderColor: '#0f172a' 
   },
   userName: { fontSize: 22, fontWeight: 'bold' },
   userEmail: { fontSize: 14, marginTop: 4 },
